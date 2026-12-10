@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Mimo</string>
-    <string name="a11y_desc">Lets Home Pet see the names and positions of your home screen icons so the pet can stand on them. Nothing is stored or sent anywhere.</string>
+    <string name="a11y_desc">Lets Home Pet see the names and positions of your home screen icons, and where the keyboard is, so the pet can stand on them. It never reads what you type. Nothing is stored or sent anywhere.</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_library">Library</string>
@@ -145,7 +145,7 @@
     <string name="perm_overlay">Display over other apps</string>
     <string name="perm_overlay_desc">Required to show Mimo on your screen.</string>
     <string name="perm_a11y">Icon vision (Accessibility)</string>
-    <string name="perm_a11y_desc">Lets Mimo stand on your home screen icons.</string>
+    <string name="perm_a11y_desc">Lets Mimo stand on your home screen icons and on top of the keyboard.</string>
     <string name="perm_a11y_hint">If the switch is greyed out: App info › ⋮ › Allow restricted settings.</string>
     <string name="perm_notif">Notifications</string>
     <string name="perm_notif_desc">Shows the Stop button while Mimo is running.</string>
