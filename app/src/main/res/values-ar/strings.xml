@@ -158,4 +158,5 @@
     <string name="perm_open">فتح الإعدادات</string>
     <string name="settings_about">حول</string>
     <string name="about_version">الإصدار %1$s</string>
+    <string name="dlg_import_notes">تم الاستيراد مع ملاحظات</string>
 </resources>

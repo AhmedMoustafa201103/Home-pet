@@ -36,5 +36,6 @@ data class CharacterManifest(
     val footY: Float = 96f,                      // % of height where the feet touch the ground
     val defaultAnimation: String? = null,
     val animations: List<AnimationDef> = emptyList(),
-    val mappings: Map<String, String> = emptyMap()
+    val mappings: Map<String, String> = emptyMap(),
+    val masterReference: String? = null          // optional master/reference artwork
 )

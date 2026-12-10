@@ -19,6 +19,21 @@ object ManifestParser {
         return m
     }
 
+    /** Import-time parse: a missing default animation or mapping target is dropped with a note instead of rejecting the package. */
+    fun parseLenient(text: String, warnings: MutableList<String>): CharacterManifest {
+        val errs = ArrayList<String>()
+        var m = try { read(JSONObject(text), errs) }
+        catch (e: Exception) { throw ManifestException(listOf("Invalid manifest JSON: ${e.message}")) }
+        val ids = m.animations.map { it.id }.toSet()
+        val def = m.defaultAnimation
+        if (def != null && def !in ids) { warnings += "Default animation '$def' does not exist"; m = m.copy(defaultAnimation = null) }
+        val bad = m.mappings.filterValues { it !in ids }
+        if (bad.isNotEmpty()) { warnings += "Ignored event mappings to missing animations: ${bad.keys.joinToString()}"; m = m.copy(mappings = m.mappings - bad.keys) }
+        errs += validate(m)
+        if (errs.isNotEmpty()) throw ManifestException(errs)
+        return m
+    }
+
     private fun read(o: JSONObject, errs: MutableList<String>): CharacterManifest {
         val c = o.optJSONObject("character")
         if (c == null) errs += "Missing \"character\" object"
@@ -42,6 +57,7 @@ object ManifestParser {
             preview = c?.optString("preview")?.takeIf { it.isNotEmpty() },
             sizeDp = c?.optDouble("sizeDp", 110.0)?.toFloat() ?: 110f,
             footY = c?.optDouble("footY", 96.0)?.toFloat() ?: 96f,
+            masterReference = c?.optString("masterReference")?.takeIf { it.isNotEmpty() },
             defaultAnimation = o.optString("defaultAnimation", "").takeIf { it.isNotEmpty() },
             animations = anims, mappings = map
         )
@@ -96,6 +112,7 @@ object ManifestParser {
         if (m.name.isBlank()) e += "Character name is required"
         if (m.name.length > 80) e += "Character name is too long (max 80)"
         m.preview?.let { if (!safePath(it)) e += "Unsafe preview path: $it" }
+        m.masterReference?.let { if (!safePath(it)) e += "Unsafe master reference path: $it" }
         if (m.sizeDp !in 48f..300f) e += "sizeDp must be 48-300"
         if (m.footY !in 50f..100f) e += "footY must be 50-100"
         val seen = HashSet<String>()
@@ -138,6 +155,7 @@ object ManifestParser {
         val c = JSONObject().put("id", m.id).put("name", m.name).put("description", m.description)
             .put("sizeDp", m.sizeDp.toDouble()).put("footY", m.footY.toDouble())
         m.preview?.let { c.put("preview", it) }
+        m.masterReference?.let { c.put("masterReference", it) }
         o.put("character", c)
         m.defaultAnimation?.let { o.put("defaultAnimation", it) }
         val arr = JSONArray()

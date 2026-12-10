@@ -3,10 +3,13 @@ package com.example.homepet.character
 import java.io.File
 import java.io.InputStream
 
-/** Two-step import: stage (extract + validate in a temp folder) then commit (move into place). */
+/** Two-step import: stage (extract + inspect + validate in a temp folder) then commit (move into place). */
 class CharacterImporter(private val root: File) {
     sealed class Stage {
-        class Ok(val tmp: File, val base: File, val manifest: CharacterManifest) : Stage()
+        class Ok(
+            val tmp: File, val base: File, val manifest: CharacterManifest,
+            val warnings: List<String> = emptyList(), val needsWrite: Boolean = false
+        ) : Stage()
         class Fail(val errors: List<String>) : Stage()
     }
     enum class Conflict { REJECT, REPLACE, RENAME }
@@ -17,27 +20,16 @@ class CharacterImporter(private val root: File) {
         root.mkdirs()
         root.listFiles()?.filter { it.name.startsWith(".import-") }?.forEach { it.deleteRecursively() }
         val tmp = File(root, ".import-${System.nanoTime()}")
-        fun failMsg(msg: String): Stage = fail(tmp, listOf(msg))
         return try {
             ZipSecurity.extract(input, tmp)
-            val base = findBase(tmp) ?: return failMsg("character.json was not found in the archive")
-            val mf = File(base, "character.json")
-            if (mf.length() > 1024 * 1024) return failMsg("character.json is too large")
-            val m = ManifestParser.parse(mf.readText())
-            val errs = AssetValidator.checkAssets(m, base)
-            if (errs.isNotEmpty()) fail(tmp, errs) else Stage.Ok(tmp, base, m)
+            val r = PackageInspector.inspect(tmp)
+            Stage.Ok(tmp, r.base, r.manifest, r.warnings, r.needsWrite)
         } catch (e: ManifestParser.ManifestException) { fail(tmp, e.errors)
-        } catch (e: ZipSecurity.ZipRejected) { failMsg(e.message ?: "Rejected archive")
-        } catch (e: Exception) { failMsg("Could not read the archive: ${e.message}") }
+        } catch (e: ZipSecurity.ZipRejected) { fail(tmp, listOf(e.message ?: "Rejected archive"))
+        } catch (e: Exception) { fail(tmp, listOf("Could not read the archive: ${e.message}")) }
     }
 
     private fun fail(tmp: File, errs: List<String>): Stage { tmp.deleteRecursively(); return Stage.Fail(errs) }
-
-    private fun findBase(tmp: File): File? {
-        if (File(tmp, "character.json").isFile) return tmp
-        val dirs = tmp.listFiles()?.filter { it.isDirectory } ?: return null
-        return dirs.singleOrNull { File(it, "character.json").isFile }
-    }
 
     fun commit(s: Stage.Ok, policy: Conflict): CharacterManifest {
         var m = s.manifest
@@ -54,7 +46,12 @@ class CharacterImporter(private val root: File) {
         }
         if (!s.base.renameTo(target)) s.base.copyRecursively(target, true)
         s.tmp.deleteRecursively()
-        if (renamed) File(target, "character.json").writeText(ManifestParser.toJson(m))
+        if (s.needsWrite || renamed) {
+            // Store the parsed result as the canonical character.json (the app reads this cached form later).
+            val cj = File(target, "character.json")
+            if (s.needsWrite && cj.exists()) { val bak = File(target, "character.source.json"); bak.delete(); cj.renameTo(bak) }
+            cj.writeText(ManifestParser.toJson(m))
+        }
         return m
     }
 

@@ -9,7 +9,7 @@ object AssetValidator {
     private val SIG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     private const val MAX_PNG_BYTES = 25L * 1024 * 1024
     private const val MAX_LOTTIE_BYTES = 10L * 1024 * 1024
-    private const val MAX_SHEET_PIXELS = 8_000_000L
+    const val MAX_SHEET_PIXELS = 8_000_000L
 
     fun pngSize(f: File): Pair<Int, Int>? = try {
         DataInputStream(f.inputStream().buffered()).use { s ->
@@ -47,6 +47,7 @@ object AssetValidator {
     fun checkAssets(m: CharacterManifest, dir: File): List<String> {
         val e = ArrayList<String>()
         m.preview?.let { p -> checkPng(File(dir, p))?.let { e += "Preview '$p': $it" } }
+        m.masterReference?.let { p -> checkPng(File(dir, p))?.let { e += "Master reference '$p': $it" } }
         for (a in m.animations) {
             val w = "Animation '${a.id}'"
             if (a.format == AnimFormat.LOTTIE) {

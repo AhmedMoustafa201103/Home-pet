@@ -154,4 +154,5 @@
     <string name="perm_open">Open settings</string>
     <string name="settings_about">About</string>
     <string name="about_version">Version %1$s</string>
+    <string name="dlg_import_notes">Imported with notes</string>
 </resources>

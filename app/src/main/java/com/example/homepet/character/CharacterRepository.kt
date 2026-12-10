@@ -24,9 +24,18 @@ class CharacterRepository(val root: File, private val store: ActiveStore) {
 
     fun dir(id: String) = File(root, id)
 
+    // Parsed manifests are cached until the file changes (avoids re-parsing on every refresh).
+    private val cache = HashMap<String, Pair<Long, CharacterManifest>>()
+    private fun stamp(f: File) = f.lastModified() * 31 + f.length()
+
     fun load(id: String): CharacterManifest? = try {
         if (!ManifestParser.ID_RE.matches(id)) null
-        else ManifestParser.parse(File(dir(id), "character.json").readText()).takeIf { it.id == id }
+        else {
+            val f = File(dir(id), "character.json")
+            val st = stamp(f)
+            val hit = cache[id]?.takeIf { it.first == st }?.second
+            hit ?: ManifestParser.parse(f.readText()).takeIf { it.id == id }?.also { cache[id] = st to it }
+        }
     } catch (e: Exception) { null }
 
     fun list(): List<CharacterManifest> =
@@ -43,11 +52,13 @@ class CharacterRepository(val root: File, private val store: ActiveStore) {
         tmp.writeText(ManifestParser.toJson(m))
         val dst = File(d, "character.json")
         if (!tmp.renameTo(dst)) { dst.writeText(tmp.readText()); tmp.delete() }
+        cache[m.id] = stamp(dst) to m
     }
 
     fun rename(id: String, newName: String) { load(id)?.let { save(it.copy(name = newName.trim())) } }
 
     fun delete(id: String) {
+        cache.remove(id)
         dir(id).deleteRecursively()
         if (activeId == id) activeId = null
     }

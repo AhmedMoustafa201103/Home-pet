@@ -33,3 +33,19 @@ Try samples/SampleBlob.zip. Run unit tests with: gradle testDebugUnitTest
 Bottom navigation: Home / Library / Settings (the editor opens from the Library). Theme: Settings > Appearance
 (System / Light / Dark, saved). Design tokens live in ui/theme/MimoTheme.kt, shared widgets in ui/components.
 English + Arabic (RTL) strings: res/values and res/values-ar.
+
+## Character packages: discovery rules
+The importer does not assume folder names or animation names.
+1. The ZIP is extracted safely, then every .json (any depth, any name; character.json / manifest.json / config.json are tried first)
+   is checked for an "animations" section. Lottie files are ignored automatically.
+2. Asset paths are resolved relative to the config's folder, then each parent folder up to the ZIP root.
+3. Two schemas are understood:
+   - native: { schemaVersion, character{...}, animations: [ ... ] }
+   - sprite-sheet: { schema_version "1.x", character_id, display_name, preview_image, master_reference, default_animation,
+     animations: { "<any key>": { id?, sprite_sheet, frame_width, frame_height, frame_count, fps, loop, [rows, columns, speed, direction] } } }
+     (an animation may instead give "frames": [...] or "lottie": "file.json")
+   Sheet rows/columns are derived from the image size unless given.
+4. Broken animations in the sprite-sheet schema are skipped with a note (shown after import); structural problems
+   (bad JSON, unsupported schema_version, duplicate ids, unsafe paths, no config) reject the package with a message.
+5. If default_animation is missing/invalid, the animation whose id sorts first (case-insensitive) becomes the default.
+6. The parsed result is stored as character.json inside the character folder (original kept as character.source.json when replaced).

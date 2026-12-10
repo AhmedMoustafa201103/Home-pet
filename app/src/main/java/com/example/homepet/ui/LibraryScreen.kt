@@ -71,7 +71,8 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     data class State(
         val loading: Boolean = true, val characters: List<CharacterManifest> = emptyList(), val activeId: String? = null,
         val importing: Boolean = false, val importErrors: List<String>? = null,
-        val conflict: CharacterImporter.Stage.Ok? = null, val message: String? = null
+        val conflict: CharacterImporter.Stage.Ok? = null, val message: String? = null,
+        val importNotes: List<String>? = null
     )
     private val _s = MutableStateFlow(State())
     val state = _s.asStateFlow()
@@ -79,6 +80,7 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     fun dir(id: String) = repo.dir(id)
     fun consumeMessage() = _s.update { it.copy(message = null) }
     fun dismissErrors() = _s.update { it.copy(importErrors = null) }
+    fun dismissNotes() = _s.update { it.copy(importNotes = null) }
 
     fun refresh() {
         RenderUtil.IO.execute {
@@ -131,6 +133,7 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         val list = repo.list()
         _s.update {
             it.copy(importing = false, characters = list, loading = false,
+                importNotes = if (res != null) st.warnings.takeIf { w -> w.isNotEmpty() } else null,
                 message = if (res == null) app.getString(R.string.err_import_failed) else app.getString(R.string.lib_imported, res.name))
         }
     }
@@ -229,6 +232,11 @@ fun LibraryScreen(onEdit: (String) -> Unit, showMessage: (String) -> Unit, vm: L
         AlertDialog(onDismissRequest = { vm.dismissErrors() }, title = { Text(stringResource(R.string.dlg_import_failed)) },
             text = { Text(errs.take(15).joinToString("\n• ", "• ")) },
             confirmButton = { TextButton(onClick = { vm.dismissErrors() }) { Text(stringResource(R.string.dlg_ok)) } })
+    }
+    s.importNotes?.let { notes ->
+        AlertDialog(onDismissRequest = { vm.dismissNotes() }, title = { Text(stringResource(R.string.dlg_import_notes)) },
+            text = { Text(notes.take(15).joinToString("\n• ", "• ")) },
+            confirmButton = { TextButton(onClick = { vm.dismissNotes() }) { Text(stringResource(R.string.dlg_ok)) } })
     }
     s.conflict?.let { st ->
         AlertDialog(onDismissRequest = { vm.resolveConflict(null) }, title = { Text(stringResource(R.string.dlg_conflict_title)) },
