@@ -354,7 +354,7 @@ private fun AnimationSettings(a: AnimationDef, vm: EditorViewModel, onDelete: ()
     val upd: ((AnimationDef) -> AnimationDef) -> Unit = { f -> vm.updateAnimation(a.id, f) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         MimoTextField(a.name, { v -> upd { it.copy(name = v) } }, stringResource(R.string.anim_name), isError = a.name.isBlank())
-        MimoSwitchRow(stringResource(R.string.anim_loop), a.loop) { v -> upd { it.copy(loop = v) } }
+        MimoSwitchRow(stringResource(R.string.anim_loop), a.loop, onChange = { v -> upd { it.copy(loop = v) } })
         if (a.format == AnimFormat.PNG) {
             var fps by remember(a.id, a.fps) { mutableFloatStateOf(a.fps.coerceIn(1f, 120f)) }
             Text(stringResource(R.string.anim_fps, fps.roundToInt()), style = MaterialTheme.typography.bodyMedium)
