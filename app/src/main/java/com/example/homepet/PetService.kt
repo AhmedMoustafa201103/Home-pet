@@ -8,19 +8,17 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
+import android.content.res.Configuration
+import com.example.homepet.icons.ScreenMetrics
 import com.example.homepet.character.CharacterController
 import com.example.homepet.character.CharacterEvent
 import com.example.homepet.character.CharacterRepository
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.PixelFormat
-import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.util.DisplayMetrics
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.WindowManager
@@ -109,15 +107,7 @@ class PetService : Service() {
 
     private fun spawn() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        d = resources.displayMetrics.density
-        val b = if (Build.VERSION.SDK_INT >= 30) wm.currentWindowMetrics.bounds else {
-            val m = DisplayMetrics()
-            wm.defaultDisplay.getRealMetrics(m)
-            Rect(0, 0, m.widthPixels, m.heightPixels)
-        }
-        screenW = b.width(); screenH = b.height()
-        g = 0.5f * d; maxFall = 28f * d; tol = 4f * d; walkSpeed = 2.2f * d; topInset = 4f * d
-        floorY = screenH - 24f * d
+        computeMetrics()
 
         repo = CharacterRepository.create(this)
         theme = PetTheme.load(this)
@@ -127,14 +117,12 @@ class PetService : Service() {
         px = (screenW - size) / 2f
         py = screenH * 0.2f
 
-        lp = WindowManager.LayoutParams(
-            size, size,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.TOP or Gravity.START }
+        // Same screen-origin overlay setup as the icon debug overlay, so detected icon rectangles (screen coordinates)
+        // and the pet's window coordinates are the same space regardless of status bar / nav bar / cutout.
+        lp = ScreenMetrics.overlayParams(
+            size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        )
 
         val v = PetView(this)
         v.theme = theme
@@ -185,6 +173,29 @@ class PetService : Service() {
         } catch (e: Exception) {
             stopSelf()
         }
+    }
+
+    private fun computeMetrics() {
+        d = resources.displayMetrics.density
+        val b = ScreenMetrics.bounds(wm)
+        screenW = b.width(); screenH = b.height()
+        g = 0.5f * d; maxFall = 28f * d; tol = 4f * d; walkSpeed = 2.2f * d; topInset = 4f * d
+        floorY = screenH - 24f * d
+    }
+
+    /** Rotation / display-size / density change: re-measure the screen so physics matches the new icon coordinates. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val v = pet ?: return
+        computeMetrics()
+        val ch = repo.active()
+        size = (((ch?.sizeDp) ?: theme.sizeDp) * d).toInt()
+        foot = size * (ch?.footY ?: theme.footY) / 100f
+        lp.width = size; lp.height = size
+        px = px.coerceIn(0f, (screenW - size).toFloat().coerceAtLeast(0f))
+        py = py.coerceIn(0f, (floorY - foot).coerceAtLeast(0f))
+        vx = 0f; vy = 0f                 // gravity re-settles the pet against the freshly scanned icons
+        v.invalidate()
     }
 
     private fun applyTheme() {

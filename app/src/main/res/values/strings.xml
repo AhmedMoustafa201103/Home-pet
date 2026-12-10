@@ -155,4 +155,7 @@
     <string name="settings_about">About</string>
     <string name="about_version">Version %1$s</string>
     <string name="dlg_import_notes">Imported with notes</string>
+    <string name="settings_developer">Developer</string>
+    <string name="debug_icons_title">Icon detection overlay</string>
+    <string name="debug_icons_desc">Draws each detected icon, its top edge, the label and why items were rejected. Needs Icon vision turned on.</string>
 </resources>

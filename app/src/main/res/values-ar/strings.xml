@@ -159,4 +159,7 @@
     <string name="settings_about">حول</string>
     <string name="about_version">الإصدار %1$s</string>
     <string name="dlg_import_notes">تم الاستيراد مع ملاحظات</string>
+    <string name="settings_developer">المطوّر</string>
+    <string name="debug_icons_title">طبقة كشف الأيقونات</string>
+    <string name="debug_icons_desc">ترسم كل أيقونة تم اكتشافها وحافتها العلوية واسمها وسبب رفض العناصر. تتطلب تفعيل رؤية الأيقونات.</string>
 </resources>

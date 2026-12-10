@@ -18,11 +18,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.homepet.PetService
 import com.example.homepet.PetTheme
 import com.example.homepet.R
+import com.example.homepet.icons.IconDebug
 import com.example.homepet.character.RenderUtil
 import com.example.homepet.ui.components.MimoButton
 import com.example.homepet.ui.components.MimoButtonStyle
@@ -125,6 +129,20 @@ fun SettingsScreen(mode: ThemeMode, onMode: (ThemeMode) -> Unit, showMessage: (S
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     PermissionRow(stringResource(R.string.perm_notif), stringResource(R.string.perm_notif_desc), notif, null) {
                         ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+                    }
+                }
+            }
+
+            if (IconDebug.available(ctx)) {          // debuggable builds only; absent from release builds
+                var dbg by remember { mutableStateOf(IconDebug.enabled(ctx)) }
+                MimoSectionHeader(stringResource(R.string.settings_developer))
+                MimoCard(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = Spacing.sm)) {
+                            Text(stringResource(R.string.debug_icons_title), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.debug_icons_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = dbg, onCheckedChange = { dbg = it; IconDebug.set(ctx, it) })
                     }
                 }
             }

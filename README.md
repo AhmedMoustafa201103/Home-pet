@@ -19,6 +19,14 @@ In the app: "Choose theme file" -> pick your .json. Invalid files are rejected w
 Turn on Home Pet in Settings > Accessibility. On Android 13+ with a sideloaded APK, if the switch is
 greyed out: Settings > Apps > Home Pet > (⋮ menu) > "Allow restricted settings", then try again.
 
+### How icons are found (icons/IconDetector.kt)
+The pet stands on the icon's own rectangle, never on the label or the icon+label cell. Accessibility only, no screenshots.
+Evidence order: image node (0.95) > non-text visual node (0.80) > cell minus a separately exposed label (0.60) >
+combined icon+label node estimated from geometry (0.45-0.50, strictly gated). Label-only nodes and unpredictable layouts
+are rejected, not guessed. Scans are event-driven + debounced (no polling); other apps' events are ignored.
+Debug builds only: Settings > Developer > "Icon detection overlay" draws icon box (green/orange), top edge (cyan),
+label (yellow) and rejects (red, with reason); `adb logcat -s MimoIcons` prints the same.
+
 ## Dynamic characters (ZIP packages)
 Characters > Import character (.zip). Package layout:
   character.json, preview.png, animations/... (PNG sequences, PNG sprite sheets, Lottie .json — mix freely)
