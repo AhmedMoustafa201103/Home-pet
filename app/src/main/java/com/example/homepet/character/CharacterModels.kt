@@ -37,5 +37,6 @@ data class CharacterManifest(
     val defaultAnimation: String? = null,
     val animations: List<AnimationDef> = emptyList(),
     val mappings: Map<String, String> = emptyMap(),
-    val masterReference: String? = null          // optional master/reference artwork
+    val masterReference: String? = null,         // optional master/reference artwork
+    val featureMappings: Map<String, String> = emptyMap()   // optional: feature animation id (e.g. shake_dizzy) -> this character's animation id
 )

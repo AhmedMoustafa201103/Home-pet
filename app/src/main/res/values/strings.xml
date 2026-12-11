@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Mimo</string>
-    <string name="a11y_desc">Lets Home Pet see the names and positions of your home screen icons, and where the keyboard is, so the pet can stand on them. It never reads what you type. Nothing is stored or sent anywhere.</string>
+    <string name="a11y_desc">Lets Home Pet see the names and positions of your home screen icons so the pet can stand on them. Nothing is stored or sent anywhere.</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_library">Library</string>
@@ -145,7 +145,7 @@
     <string name="perm_overlay">Display over other apps</string>
     <string name="perm_overlay_desc">Required to show Mimo on your screen.</string>
     <string name="perm_a11y">Icon vision (Accessibility)</string>
-    <string name="perm_a11y_desc">Lets Mimo stand on your home screen icons and on top of the keyboard.</string>
+    <string name="perm_a11y_desc">Lets Mimo stand on your home screen icons.</string>
     <string name="perm_a11y_hint">If the switch is greyed out: App info › ⋮ › Allow restricted settings.</string>
     <string name="perm_notif">Notifications</string>
     <string name="perm_notif_desc">Shows the Stop button while Mimo is running.</string>
@@ -158,4 +158,16 @@
     <string name="settings_developer">Developer</string>
     <string name="debug_icons_title">Icon detection overlay</string>
     <string name="debug_icons_desc">Draws each detected icon, its top edge, the label and why items were rejected. Needs Icon vision turned on.</string>
+    <string name="settings_reactions">Reactions</string>
+    <string name="shake_title">Shake reactions</string>
+    <string name="shake_desc">Mimo reacts when you shake your phone. The motion sensor is used only while Mimo is on screen and the display is on.</string>
+    <string name="shake_sensitivity">Sensitivity: %1$d%%</string>
+    <string name="shake_cooldown">Pause between reactions: %1$d s</string>
+    <string name="shake_intensity_title">Stronger shakes, bigger reactions</string>
+    <string name="shake_intensity_desc">Off: every shake gets a short reaction.</string>
+    <string name="music_title">Music companion</string>
+    <string name="music_desc">Mimo enjoys music while it plays. It only learns whether something is playing, never the audio, song titles or your notifications.</string>
+    <string name="perm_music">Music access (Notification access)</string>
+    <string name="perm_music_desc">Android requires this permission to tell when media is playing. Mimo does not read your notifications.</string>
+    <string name="perm_music_hint">If the switch is greyed out: App info › ⋮ › Allow restricted settings.</string>
 </resources>

@@ -27,11 +27,7 @@ enum class DetectionMethod {
     /** Icon rectangle derived from container geometry (optionally minus a known separate label). */
     GEOMETRIC_ESTIMATION,
     /** Reserved. Not implemented: it would need a screenshot capability (see the final report). */
-    COMPUTER_VISION,
-    /** Keyboard: the TYPE_INPUT_METHOD accessibility window's own screen bounds (works over any app). */
-    ACCESSIBILITY_IME_WINDOW,
-    /** Keyboard: IME insets of a Mimo-owned Activity, converted to screen coordinates (fallback only). */
-    WINDOW_INSETS
+    COMPUTER_VISION
 }
 
 /**

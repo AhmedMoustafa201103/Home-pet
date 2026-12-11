@@ -49,6 +49,10 @@ object ManifestParser {
         o.optJSONObject("behaviorMappings")?.let { b ->
             b.keys().forEach { k -> if (k in EVENTS) map[k] = b.optString(k) }   // unknown events are ignored
         }
+        val feat = LinkedHashMap<String, String>()
+        o.optJSONObject("featureMappings")?.let { b ->
+            b.keys().forEach { k -> b.optString(k).takeIf { it.isNotBlank() }?.let { v -> feat[k] = v } }   // resolved leniently at runtime
+        }
         return CharacterManifest(
             schemaVersion = o.optInt("schemaVersion", -1),
             id = c?.optString("id").orEmpty(),
@@ -59,7 +63,7 @@ object ManifestParser {
             footY = c?.optDouble("footY", 96.0)?.toFloat() ?: 96f,
             masterReference = c?.optString("masterReference")?.takeIf { it.isNotEmpty() },
             defaultAnimation = o.optString("defaultAnimation", "").takeIf { it.isNotEmpty() },
-            animations = anims, mappings = map
+            animations = anims, mappings = map, featureMappings = feat
         )
     }
 
@@ -162,6 +166,7 @@ object ManifestParser {
         m.animations.forEach { arr.put(animJson(it)) }
         o.put("animations", arr)
         o.put("behaviorMappings", JSONObject(m.mappings))
+        if (m.featureMappings.isNotEmpty()) o.put("featureMappings", JSONObject(m.featureMappings))
         return o.toString(2)
     }
 

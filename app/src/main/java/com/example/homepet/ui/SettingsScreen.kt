@@ -18,11 +18,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,6 +39,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.homepet.PetService
 import com.example.homepet.PetTheme
 import com.example.homepet.R
+import com.example.homepet.feature.FeaturePrefs
+import com.example.homepet.feature.MusicAccess
 import com.example.homepet.icons.IconDebug
 import com.example.homepet.character.RenderUtil
 import com.example.homepet.ui.components.MimoButton
@@ -89,6 +93,13 @@ fun SettingsScreen(mode: ThemeMode, onMode: (ThemeMode) -> Unit, showMessage: (S
         Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)?.contains("${ctx.packageName}/") == true
     }
     val notif = remember(resume) { NotificationManagerCompat.from(ctx).areNotificationsEnabled() }
+    val musicAccess = remember(resume) { MusicAccess.isGranted(ctx) }
+    val fp = remember { FeaturePrefs(ctx) }
+    var shakeOn by remember { mutableStateOf(fp.shakeEnabled) }
+    var sens by remember { mutableFloatStateOf(fp.shakeSensitivity) }
+    var cool by remember { mutableFloatStateOf(fp.shakeCooldownSec.toFloat()) }
+    var intensity by remember { mutableStateOf(fp.shakeIntensity) }
+    var musicOn by remember { mutableStateOf(fp.musicEnabled) }
     val version = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" } catch (_: Exception) { "" } }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.applyFile(it, showMessage) } }
 
@@ -112,6 +123,47 @@ fun SettingsScreen(mode: ThemeMode, onMode: (ThemeMode) -> Unit, showMessage: (S
                         MimoButton(stringResource(R.string.settings_choose_file), { picker.launch(arrayOf("*/*")) }, Modifier.weight(1f), MimoButtonStyle.TONAL)
                         MimoButton(stringResource(R.string.settings_reset), { vm.reset() }, Modifier.weight(1f), MimoButtonStyle.OUTLINED)
                     }
+                }
+            }
+
+            MimoSectionHeader(stringResource(R.string.settings_reactions))
+            MimoCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = Spacing.sm)) {
+                            Text(stringResource(R.string.shake_title), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.shake_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = shakeOn, onCheckedChange = { shakeOn = it; fp.shakeEnabled = it })
+                    }
+                    if (shakeOn) {
+                        Text(stringResource(R.string.shake_sensitivity, (sens * 100).toInt()), style = MaterialTheme.typography.bodyMedium)
+                        Slider(value = sens, onValueChange = { sens = it }, onValueChangeFinished = { fp.shakeSensitivity = sens }, valueRange = 0f..1f)
+                        Text(stringResource(R.string.shake_cooldown, cool.toInt()), style = MaterialTheme.typography.bodyMedium)
+                        Slider(value = cool, onValueChange = { cool = it }, onValueChangeFinished = { fp.shakeCooldownSec = cool.toInt() }, valueRange = 2f..15f, steps = 12)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).padding(end = Spacing.sm)) {
+                                Text(stringResource(R.string.shake_intensity_title), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.shake_intensity_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(checked = intensity, onCheckedChange = { intensity = it; fp.shakeIntensity = it })
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(Spacing.md))
+            MimoCard(Modifier.fillMaxWidth()) {
+                Column {
+                    Row(Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = Spacing.sm)) {
+                            Text(stringResource(R.string.music_title), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.music_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = musicOn, onCheckedChange = { musicOn = it; fp.musicEnabled = it })
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(top = Spacing.md))
+                    PermissionRow(stringResource(R.string.perm_music), stringResource(R.string.perm_music_desc), musicAccess,
+                        if (musicAccess) null else stringResource(R.string.perm_music_hint)) { MusicAccess.openSettings(ctx) }
                 }
             }
 

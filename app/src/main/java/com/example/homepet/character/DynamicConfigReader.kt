@@ -101,12 +101,17 @@ object DynamicConfigReader {
             }
         }
 
+        val feat = LinkedHashMap<String, String>()
+        (o.optJSONObject("feature_mappings") ?: o.optJSONObject("featureMappings"))?.let { b ->
+            b.keys().forEach { k -> alias[b.optString(k)]?.let { feat[k] = it } }
+        }
+
         val m = CharacterManifest(
             schemaVersion = ManifestParser.SCHEMA_VERSION, id = charId, name = name,
             description = o.optString("description"), preview = preview, masterReference = master,
             sizeDp = o.optDouble("size_dp", 110.0).toFloat().coerceIn(48f, 300f),
             footY = o.optDouble("foot_y", 96.0).toFloat().coerceIn(50f, 100f),
-            defaultAnimation = default, animations = anims, mappings = maps
+            defaultAnimation = default, animations = anims, mappings = maps, featureMappings = feat
         )
         val v = ManifestParser.validate(m)
         if (v.isNotEmpty()) throw ManifestParser.ManifestException(v)

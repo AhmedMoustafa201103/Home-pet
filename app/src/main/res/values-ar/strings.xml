@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">ميمو</string>
-    <string name="a11y_desc">تتيح لتطبيق Home Pet رؤية أسماء ومواضع أيقونات الشاشة الرئيسية ومكان لوحة المفاتيح ليقف عليها الحيوان. لا يقرأ التطبيق ما تكتبه، ولا يتم حفظ أو إرسال أي شيء.</string>
+    <string name="a11y_desc">تتيح لتطبيق Home Pet رؤية أسماء ومواضع أيقونات الشاشة الرئيسية ليقف عليها الحيوان. لا يتم حفظ أو إرسال أي شيء.</string>
 
     <string name="nav_home">الرئيسية</string>
     <string name="nav_library">المكتبة</string>
@@ -149,7 +149,7 @@
     <string name="perm_overlay">العرض فوق التطبيقات الأخرى</string>
     <string name="perm_overlay_desc">مطلوب لإظهار ميمو على شاشتك.</string>
     <string name="perm_a11y">رؤية الأيقونات (إمكانية الوصول)</string>
-    <string name="perm_a11y_desc">تتيح لميمو الوقوف على أيقونات الشاشة الرئيسية وفوق لوحة المفاتيح.</string>
+    <string name="perm_a11y_desc">تتيح لميمو الوقوف على أيقونات الشاشة الرئيسية.</string>
     <string name="perm_a11y_hint">إذا كان المفتاح معطّلاً: معلومات التطبيق ‹ ⋮ ‹ السماح بالإعدادات المقيّدة.</string>
     <string name="perm_notif">الإشعارات</string>
     <string name="perm_notif_desc">تعرض زر الإيقاف أثناء عمل ميمو.</string>
@@ -162,4 +162,16 @@
     <string name="settings_developer">المطوّر</string>
     <string name="debug_icons_title">طبقة كشف الأيقونات</string>
     <string name="debug_icons_desc">ترسم كل أيقونة تم اكتشافها وحافتها العلوية واسمها وسبب رفض العناصر. تتطلب تفعيل رؤية الأيقونات.</string>
+    <string name="settings_reactions">التفاعلات</string>
+    <string name="shake_title">التفاعل مع الهز</string>
+    <string name="shake_desc">يتفاعل ميمو عندما تهز هاتفك. يُستخدم مستشعر الحركة فقط أثناء ظهور ميمو على الشاشة وتشغيل العرض.</string>
+    <string name="shake_sensitivity">الحساسية: %1$d%%</string>
+    <string name="shake_cooldown">الفاصل بين التفاعلات: %1$d ث</string>
+    <string name="shake_intensity_title">هزّ أقوى، تفاعل أكبر</string>
+    <string name="shake_intensity_desc">عند الإيقاف: كل هزّة تُحدث تفاعلاً قصيراً.</string>
+    <string name="music_title">رفيق الموسيقى</string>
+    <string name="music_desc">يستمتع ميمو بالموسيقى أثناء تشغيلها. يعرف فقط ما إذا كان هناك شيء قيد التشغيل، ولا يصل إلى الصوت أو أسماء الأغاني أو إشعاراتك.</string>
+    <string name="perm_music">الوصول إلى الموسيقى (الوصول إلى الإشعارات)</string>
+    <string name="perm_music_desc">يتطلب أندرويد هذا الإذن لمعرفة متى يتم تشغيل الوسائط. لا يقرأ ميمو إشعاراتك.</string>
+    <string name="perm_music_hint">إذا كان المفتاح معطّلاً: معلومات التطبيق ‹ ⋮ ‹ السماح بالإعدادات المقيّدة.</string>
 </resources>

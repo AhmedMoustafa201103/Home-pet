@@ -17,6 +17,8 @@ class CharacterController(private val view: View) {
     private var event: CharacterAnimationRenderer? = null
     private var eventBy: CharacterEvent? = null
     private var locked = false          // a non-looping event animation is playing
+    private var owned = false           // the current event animation belongs to BehaviorDirector (shake / music)
+    private var ownedDone: (() -> Unit)? = null
     private var preview: Bitmap? = null
     private var gen = 0
     private val dest = RectF()
@@ -24,6 +26,8 @@ class CharacterController(private val view: View) {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
     val active: Boolean get() = registry != null
+    /** Read-only view of the active character's animations, for optional-animation lookup. */
+    val registryOrNull: AnimationRegistry? get() = registry
     val canDraw: Boolean get() = registry != null &&
         (preview != null || base?.isReady == true || event?.isReady == true)
 
@@ -31,6 +35,7 @@ class CharacterController(private val view: View) {
         gen++
         base?.release(); event?.release()
         base = null; event = null; locked = false; eventBy = null; preview = null
+        owned = false; ownedDone = null
         registry = if (m != null && dir != null) AnimationRegistry(m, dir) else null
         val reg = registry
         if (reg == null) { view.invalidate(); return }
@@ -58,7 +63,7 @@ class CharacterController(private val view: View) {
 
     fun fire(ev: CharacterEvent) {
         val reg = registry ?: return
-        if (ev == CharacterEvent.ON_IDLE) { if (!locked) returnToBase(); return }
+        if (ev == CharacterEvent.ON_IDLE) { if (!locked && !owned) returnToBase(); return }
         val id = reg.idFor(ev)
         if (id == null) {
             if (ev == CharacterEvent.ON_DRAG_END || ev == CharacterEvent.ON_INTERACTION_COMPLETE) returnToBase()
@@ -70,6 +75,7 @@ class CharacterController(private val view: View) {
     private fun playEvent(id: String, ev: CharacterEvent) {
         val def = registry?.get(id) ?: return
         event?.release(); event = null
+        owned = false; ownedDone = null          // a regular (user / system) event always takes over
         val r = load(id, ev) ?: return
         event = r; eventBy = ev; locked = !def.loop
         base?.pause()
@@ -86,7 +92,39 @@ class CharacterController(private val view: View) {
     private fun returnToBase() {
         if (event == null) return
         event?.release(); event = null; eventBy = null; locked = false
+        owned = false; ownedDone = null
         base?.resume()
+    }
+
+    /**
+     * Plays [id] on behalf of BehaviorDirector. Looping animations play until replaced / [stopOwned]; non-looping ones
+     * call [onDone] once at the end. Returns false (and changes nothing visible) if the id is unknown or cannot be created.
+     * Regular events (tap, drag) replace it, and ON_IDLE does not clear it.
+     */
+    fun playOwned(id: String, onDone: (() -> Unit)? = null): Boolean {
+        val reg = registry ?: return false
+        val def = reg.get(id) ?: return false
+        val r = reg.createRenderer(def) ?: return false
+        event?.release(); event = null
+        r.load(def, reg.dir, object : CharacterAnimationRenderer.Listener {
+            override fun onInvalidate() { view.invalidate() }
+            override fun onComplete() { view.post { if (event === r && owned) ownedFinished() } }
+        })
+        event = r; eventBy = null; owned = true; locked = false; ownedDone = onDone
+        base?.pause()
+        r.play()
+        return true
+    }
+
+    private fun ownedFinished() { val cb = ownedDone; ownedDone = null; cb?.invoke() }
+
+    /** Drops a director-owned animation and returns to the resting animation. No-op if something else is playing. */
+    fun stopOwned() {
+        if (!owned) return
+        owned = false; ownedDone = null
+        event?.release(); event = null; eventBy = null; locked = false
+        base?.resume()
+        view.invalidate()
     }
 
     fun pause() { base?.pause(); event?.pause() }
@@ -104,5 +142,6 @@ class CharacterController(private val view: View) {
         gen++
         base?.release(); event?.release()
         base = null; event = null; registry = null; preview = null
+        owned = false; ownedDone = null
     }
 }

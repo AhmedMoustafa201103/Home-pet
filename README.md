@@ -58,27 +58,15 @@ The importer does not assume folder names or animation names.
 5. If default_animation is missing/invalid, the animation whose id sorts first (case-insensitive) becomes the default.
 6. The parsed result is stored as character.json inside the character folder (original kept as character.source.json when replaced).
 
-## Keyboard interaction
-When a keyboard opens in any app, the pet hops onto the keyboard's top edge and stays there; when it closes the pet hops
-back to where it was. Needs the same Accessibility service as icon vision (no extra permission; the service config now
-also lists `typeWindowsChanged` + `flagRetrieveInteractiveWindows`, so toggle the service off/on once if the keyboard is
-ignored right after updating).
-- Primary source (keyboard/KeyboardTracker.kt): the `TYPE_INPUT_METHOD` accessibility window and its screen bounds, any
-  keyboard app. Event-driven and debounced; one confirmation re-check after a change; no polling, no screenshots, no text read.
-- Rules (keyboard/KeyboardGeometry.kt, unit-tested): non-empty, on screen, plausible size, not full-screen, docked
-  keyboards must sit at the bottom. Floating keyboards use their own bounds. Doubtful bounds keep the previous platform.
-- Fallback (keyboard/InsetsKeyboardReporter.kt): IME insets of a Mimo Activity, only when the window bottom equals the display bottom.
-- Not supported: split keyboards (the IME window still spans the full width, so the gap cannot be detected) are treated
-  as one platform; keyboards that expose no accessibility window and no usable bounds are ignored.
+## Shake reactions & music companion (feature/)
+Settings > Reactions. Both features are optional per character: a character without the animations below keeps working unchanged.
 
-## Release APK / updating without uninstalling
-`.github/workflows/release.yml` builds `Mimo-release.apk` with a persistent key from GitHub Secrets and verifies
-applicationId, versionCode, signature and certificate fingerprint. Android only installs an APK as an update when the
-applicationId matches, the versionCode is higher, AND the signing certificate is identical.
-Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
-Variables (recommended): EXPECTED_CERT_SHA256, LAST_RELEASED_VERSION_CODE.
-Create a key once (never commit it):
-    keytool -genkeypair -v -keystore mimo-release.jks -alias mimo -keyalg RSA -keysize 2048 -validity 10000
-    base64 -w0 mimo-release.jks      # paste the output into ANDROID_KEYSTORE_BASE64
-Keep a private backup of the .jks and its passwords: if it is lost, no future APK can update installed copies.
-Debug builds (build.yml) are signed with a throw-away key generated on each CI run, so they can never update each other.
+Optional animation ids (exact id, or map your own ids in character.json with `"featureMappings": {"shake_dizzy": "my_dizzy_anim"}`):
+  shake_surprised, shake_stumble, shake_dizzy, shake_balance, shake_recover
+  music_listen, music_head_bob, music_dance, music_slow_dance, music_excited, music_stop
+Missing ids fall back to the closest available one (e.g. shake_stumble -> shake_dizzy -> shake_surprised, then a keyword match on
+animation id/name), then to the character's ON_TAP animation (shake only), then to plain idle. music_stop has no substitute.
+
+Shake: accelerometer (no permission) on a background thread, only while the overlay runs, the screen is on and the feature is enabled.
+Music: MediaSessionManager callbacks (no polling). Needs "Notification access" for Mimo (the Settings screen explains and opens the page);
+Mimo reads playback state only, never audio, titles or notifications. Priority: touch > shake > music > movement > random idle.

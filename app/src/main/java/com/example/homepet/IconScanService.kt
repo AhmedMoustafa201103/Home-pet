@@ -7,7 +7,6 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Rect
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -22,7 +21,6 @@ import com.example.homepet.icons.IconDebug
 import com.example.homepet.icons.IconDetector
 import com.example.homepet.icons.NodeSnapshotter
 import com.example.homepet.icons.ScreenMetrics
-import com.example.homepet.keyboard.KeyboardTracker
 import kotlin.math.max
 import kotlin.math.min
 
@@ -44,7 +42,6 @@ class IconScanService : AccessibilityService() {
     private var lastSignature = 0           // 0 = nothing cached / cache invalid
     private var debugOverlay: DebugOverlay? = null
     private lateinit var wm: WindowManager
-    private var keyboard: KeyboardTracker? = null
 
     private val scanTask = Runnable { pending = false; scan() }
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -53,28 +50,20 @@ class IconScanService : AccessibilityService() {
 
     override fun onServiceConnected() {
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        keyboard = KeyboardTracker(this, { ScreenMetrics.bounds(wm) }, { resources.displayMetrics.density })
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         launchers = packageManager.queryIntentActivities(home, PackageManager.MATCH_ALL)
             .map { it.activityInfo.packageName }.toSet()
         if (IconDebug.available(this)) IconDebug.prefs(this).registerOnSharedPreferenceChangeListener(prefsListener)
         schedule(DELAY_WINDOW)
-        keyboard?.request()
     }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         val ev = e ?: return
-        if (ev.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
-            // Windows added/removed/resized (keyboard opening or closing). These events carry no package name, so they
-            // are handled before the package checks below. Only the window list is read: no tree, no text.
-            if (Build.VERSION.SDK_INT < 28 || ev.windowChanges and KEYBOARD_WINDOW_CHANGES != 0) keyboard?.request()
-            return
-        }
         val pkg = ev.packageName?.toString() ?: return
         if (pkg == packageName) return
         when (ev.eventType) {
             // Foreground window changed: returning home, opening another app, shade, recents... (cheap early-out in scan)
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> { schedule(DELAY_WINDOW); keyboard?.request() }
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> schedule(DELAY_WINDOW)
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
                 if (!homeActive || pkg !in launchers) return          // another app is busy: ignore without touching the tree
                 val t = ev.contentChangeTypes
@@ -94,13 +83,11 @@ class IconScanService : AccessibilityService() {
         super.onConfigurationChanged(newConfig)          // rotation / density / display-size change
         lastSignature = 0                                // cached positions are no longer valid
         schedule(DELAY_WINDOW)
-        keyboard?.request(DELAY_ROTATION)                // keyboard bounds change with orientation; wait for the rotation to settle
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         handler.removeCallbacks(scanTask)
         pending = false
-        keyboard?.reset(); keyboard = null
         if (IconDebug.available(this)) IconDebug.prefs(this).unregisterOnSharedPreferenceChangeListener(prefsListener)
         debugOverlay?.hide(); debugOverlay = null
         World.platforms = emptyList()
@@ -169,9 +156,6 @@ class IconScanService : AccessibilityService() {
         const val DELAY_SCROLL = 350L      // wait for the page swipe to settle
         const val DELAY_CONTENT = 700L     // generic layout churn: be lazy
         const val MAX_WAIT = 2000L
-        const val DELAY_ROTATION = 400L
-        // WINDOWS_CHANGE_ADDED (1) | REMOVED (2) | BOUNDS (8): the only window changes that can move a keyboard
-        const val KEYBOARD_WINDOW_CHANGES = 0x1 or 0x2 or 0x8
         // CONTENT_CHANGE_TYPE_TEXT (2) | CONTENT_DESCRIPTION (4) | STATE_DESCRIPTION (0x40, API 30)
         const val TEXT_ONLY = 0x2 or 0x4 or 0x40
     }
